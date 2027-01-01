@@ -270,6 +270,18 @@ called anyconfig (python-anyconfig) if installed and available on your system.
 If anyconfig is not found on your system, only JSON context files are supported
 format of context files, by help of python standard json or simplejson library.
 
+Jinja2 extensions
+^^^^^^^^^^^^^^^^^^
+
+Use ``--jinja2-extension`` to enable an extension by its import name. For
+example, to render a template containing ``{% do items.append(value) %}``:
+
+.. code-block:: console
+
+   $ anytemplate_cli --jinja2-extension jinja2.ext.do example.j2
+
+This option selects Jinja2. Repeat it to enable more than one extension.
+
 Template search paths
 ^^^^^^^^^^^^^^^^^^^^^^^
 
