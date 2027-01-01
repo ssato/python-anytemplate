@@ -57,6 +57,10 @@ def option_parser():
                           "supports, to validate context files")
     psr.add_argument("-E", "--engine",
                      help="Specify template engine name such as 'jinja2'")
+    psr.add_argument("--jinja2-extension", action="append", metavar="NAME",
+                     dest="jinja2_extensions",
+                     help="Enable a Jinja2 extension such as jinja2.ext.do. "
+                          "May be repeated. Implies -E jinja2.")
     psr.add_argument("-L", "--list-engines", action="store_true",
                      help="List supported template engines in your "
                           "environment")
@@ -114,6 +118,13 @@ def main(argv=None):
 
     LOGGER.setLevel(get_loglevel(args.verbose))
 
+    cls_args = None
+    if args.jinja2_extensions:
+        if args.engine not in (None, "jinja2"):
+            psr.error("--jinja2-extension requires the jinja2 engine")
+        args.engine = "jinja2"
+        cls_args = {"extensions": args.jinja2_extensions}
+
     ctx = {}
 
     if args.contexts:
@@ -131,7 +142,8 @@ def main(argv=None):
 
     anytemplate.api.render_to(args.template, ctx, args.output,
                               at_paths=args.template_paths,
-                              at_engine=args.engine, at_ask_missing=True)
+                              at_engine=args.engine, at_ask_missing=True,
+                              at_cls_args=cls_args)
     sys.exit(0)
 
 

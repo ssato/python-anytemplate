@@ -140,3 +140,38 @@ def test_strtemplate_with_ctx(
 
     assert not res.stderr
     assert res.stdout.rstrip() == exp, info
+
+
+@pytest.mark.skipif(not J2_IS_AVAIL, reason="jinja2 is not available.")
+def test_jinja2_extensions(tmp_path, request):
+    tmpl = tmp_path / "test.j2"
+    tmpl.write_text(
+        "{% set xs = [] %}{% for i in range(3) %}"
+        "{% do xs.append(i) %}{% break %}{% endfor %}"
+        "{{ xs|join(',') }}:{{ extensions }}"
+    )
+    ctx = tmp_path / "ctx.json"
+    ctx.write_text('{"extensions": "context"}')
+
+    result = _subproc_run(
+        ["--jinja2-extension", "jinja2.ext.do",
+         "--jinja2-extension", "jinja2.ext.loopcontrols",
+         "-C", f"json:{ctx}", str(tmpl)],
+        request.path.parent.parent,
+    )
+    assert result.stdout.strip() == "0:context"
+
+
+@pytest.mark.skipif(not J2_IS_AVAIL, reason="jinja2 is not available.")
+def test_jinja2_extensions_are_opt_in(tmp_path, request):
+    tmpl = tmp_path / "test.j2"
+    tmpl.write_text("{% do xs.append(1) %}")
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        _subproc_run([str(tmpl)], request.path.parent.parent)
+    assert "unknown tag 'do'" in error.value.stderr
+
+
+def test_jinja2_extension_conflicting_engine(capsys):
+    assert_run(["-E", "string.Template", "--jinja2-extension",
+                "jinja2.ext.do", "test.tmpl"], 2)
+    assert "requires the jinja2 engine" in capsys.readouterr().err
